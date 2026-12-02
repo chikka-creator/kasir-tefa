@@ -4,6 +4,7 @@ import {
   getTransactionsByShift,
   getAllRecentTransactions,
   getActiveShiftWithSummary,
+  ValidationError,
 } from "@/lib/shifts-data";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -106,6 +107,9 @@ export async function POST(request: Request) {
   } catch (error: unknown) {
     console.error("POST /api/transactions error:", error);
     const msg = error instanceof Error ? error.message : "Gagal memproses transaksi.";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    // Validasi bisnis (stok kurang, harga tidak valid, uang kurang) -> 400.
+    // Selainnya (gangguan database) -> 500.
+    const status = error instanceof ValidationError ? 400 : 500;
+    return NextResponse.json({ error: msg }, { status });
   }
 }

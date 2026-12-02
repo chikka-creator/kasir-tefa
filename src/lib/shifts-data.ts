@@ -1,6 +1,18 @@
 import { prisma } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 
 let cachedSystemUserId: string | null = null;
+
+/**
+ * Error validasi bisnis (stok kurang, harga tidak valid, dll).
+ * Route API mengubah jenis error ini menjadi HTTP 400, bukan 500.
+ */
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
 
 /**
  * `stock_movements.created_by` adalah foreign key ke users, jadi tidak boleh
@@ -284,6 +296,15 @@ export async function closeActiveShift(
   if (cashVariance < 0) varianceStatus = "MINUS";
   if (cashVariance > 0) varianceStatus = "PLUS";
 
+  // Selisih kas wajib dijelaskan. Aturan ini sebelumnya hanya ada di UI
+  // (CloseShiftModal), sehingga API bisa menutup shift MINUS/PLUS tanpa catatan.
+  if (varianceStatus !== "BALANCE" && !String(data.closing_notes || "").trim()) {
+    throw new ValidationError(
+      `Selisih kas ${varianceStatus} Rp ${Math.abs(cashVariance).toLocaleString("id-ID")}. ` +
+        `Catatan penjelasan wajib diisi.`
+    );
+  }
+
   const expectedQris = activeData.summary.total_qris_sales;
 
   try {
@@ -361,9 +382,75 @@ export async function createNewTransaction(data: {
   const randomInv = Math.floor(Math.random() * 9000 + 1000);
   const invoiceNumber = `INV-${dateStr}-${randomInv}`;
 
-  const subtotal = data.items.reduce((sum, item) => sum + item.subtotal, 0);
+  // --- Validasi & normalisasi terhadap katalog di database ---
+  // Server tidak boleh mempercayai harga, nama, jenis, atau subtotal yang
+  // dikirim klien. Semua diambil ulang dari tabel products agar laporan
+  // (omzet, HPP, laba bersih) tetap kredibel.
+  if (!Array.isArray(data.items) || data.items.length === 0) {
+    throw new ValidationError("Keranjang belanja tidak boleh kosong.");
+  }
+
+  const productIds: string[] = [];
+  for (const item of data.items) {
+    if (productIds.indexOf(item.product_id) === -1) productIds.push(item.product_id);
+  }
+  const catalog = await prisma.product.findMany({
+    where: { id: { in: productIds } },
+    select: {
+      id: true,
+      name: true,
+      item_type: true,
+      cost_price: true,
+      selling_price: true,
+      is_active: true,
+    },
+  });
+  const productMap = new Map(catalog.map((p) => [p.id, p]));
+
+  const items = data.items.map((item) => {
+    const product = productMap.get(item.product_id);
+    if (!product) {
+      throw new ValidationError(
+        `Produk '${item.product_name_snapshot || item.product_id}' tidak ditemukan di katalog.`
+      );
+    }
+    if (!product.is_active) {
+      throw new ValidationError(`Produk '${product.name}' sudah tidak aktif dan tidak dapat dijual.`);
+    }
+
+    const qty = Number(item.qty);
+    if (!Number.isInteger(qty) || qty <= 0) {
+      throw new ValidationError(
+        `Jumlah '${product.name}' tidak valid. Harus berupa bilangan bulat lebih dari 0.`
+      );
+    }
+
+    const sellingPrice = Number(product.selling_price);
+    const costPrice = Number(product.cost_price);
+    return {
+      product_id: product.id,
+      product_name_snapshot: product.name,
+      item_type_snapshot: product.item_type as "SERVICE" | "GOODS",
+      qty,
+      cost_price_snapshot: costPrice,
+      selling_price_snapshot: sellingPrice,
+      subtotal: sellingPrice * qty,
+    };
+  });
+
+  const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
   const totalAmount = subtotal;
-  const totalCost = data.items.reduce((sum, item) => sum + item.cost_price_snapshot * item.qty, 0);
+  const totalCost = items.reduce((sum, item) => sum + item.cost_price_snapshot * item.qty, 0);
+
+  // Validasi tunai memakai total resmi (bukan total kiriman klien).
+  if (data.payment_method === "CASH") {
+    const received = Number(data.cash_received);
+    if (isNaN(received) || received < totalAmount) {
+      throw new ValidationError(
+        `Nominal uang tunai diterima (Rp ${received.toLocaleString("id-ID")}) kurang dari total tagihan (Rp ${totalAmount.toLocaleString("id-ID")}).`
+      );
+    }
+  }
 
   try {
     const createdBy = data.userContext?.user_id || (await resolveSystemUserId());
@@ -383,7 +470,7 @@ export async function createNewTransaction(data: {
           qris_reference: data.qris_reference || (data.payment_method === "QRIS" ? "QRIS-STATIS-VERIFIED" : null),
           status: "PAID",
           items: {
-            create: data.items.map((item) => ({
+            create: items.map((item) => ({
               product_id: item.product_id,
               product_name_snapshot: item.product_name_snapshot,
               item_type_snapshot: item.item_type_snapshot,
@@ -399,36 +486,60 @@ export async function createNewTransaction(data: {
 
       // Penjualan barang fisik harus mengurangi stok. Tanpa ini, pembatalan
       // transaksi (returnStockForVoidedItems) akan menambah stok fiktif.
-      for (const item of data.items) {
-        if (item.item_type_snapshot !== "GOODS" || item.qty <= 0) continue;
+      //
+      // Baris produk dikunci (FOR UPDATE) dulu supaya dua terminal yang
+      // menjual stok terakhir pada saat bersamaan tidak bisa membuat stok minus.
+      const goodsIds: string[] = [];
+      for (const item of items) {
+        if (
+          item.item_type_snapshot === "GOODS" &&
+          item.qty > 0 &&
+          goodsIds.indexOf(item.product_id) === -1
+        ) {
+          goodsIds.push(item.product_id);
+        }
+      }
 
-        const product = await tx.product.findUnique({
-          where: { id: item.product_id },
-          select: { stock_qty: true, name: true },
-        });
-        if (!product || product.stock_qty === null) continue;
+      if (goodsIds.length > 0) {
+        const locked = await tx.$queryRaw<
+          Array<{ id: string; name: string; stock_qty: number | null }>
+        >`SELECT id, name, stock_qty FROM products WHERE id IN (${Prisma.join(goodsIds)}) FOR UPDATE`;
+        const stockMap = new Map(locked.map((p) => [p.id, p]));
 
-        const stockBefore = product.stock_qty;
-        const stockAfter = stockBefore - item.qty;
+        for (const item of items) {
+          if (item.item_type_snapshot !== "GOODS" || item.qty <= 0) continue;
 
-        await tx.product.update({
-          where: { id: item.product_id },
-          data: { stock_qty: stockAfter },
-        });
+          const product = stockMap.get(item.product_id);
+          if (!product || product.stock_qty === null) continue;
 
-        await tx.stockMovement.create({
-          data: {
-            product_id: item.product_id,
-            shift_id: data.shift_id,
-            movement_type: "SALE",
-            qty_change: -item.qty,
-            stock_before: stockBefore,
-            stock_after: stockAfter,
-            reason_category: "POS_SALE",
-            notes: `Penualan transaksi #${invoiceNumber} - ${item.qty} x ${item.product_name_snapshot}`,
-            created_by: createdBy,
-          },
-        });
+          const stockBefore = Number(product.stock_qty);
+          if (stockBefore < item.qty) {
+            throw new ValidationError(
+              `Stok '${product.name}' tidak cukup. Tersedia: ${stockBefore}, diminta: ${item.qty}.`
+            );
+          }
+
+          const stockAfter = stockBefore - item.qty;
+
+          await tx.product.update({
+            where: { id: item.product_id },
+            data: { stock_qty: stockAfter },
+          });
+
+          await tx.stockMovement.create({
+            data: {
+              product_id: item.product_id,
+              shift_id: data.shift_id,
+              movement_type: "SALE",
+              qty_change: -item.qty,
+              stock_before: stockBefore,
+              stock_after: stockAfter,
+              reason_category: "POS_SALE",
+              notes: `Penualan transaksi #${invoiceNumber} - ${item.qty} x ${item.product_name_snapshot}`,
+              created_by: createdBy,
+            },
+          });
+        }
       }
 
       return transaction;
@@ -460,7 +571,10 @@ export async function createNewTransaction(data: {
         subtotal: Number(i.subtotal),
       })),
     } as TransactionRecord;
-  } catch {
+  } catch (err) {
+    // Error validasi harus diteruskan ke route agar menjadi HTTP 400.
+    // Jangan sampai jatuh ke fallback memory store (transaksi fiktif).
+    if (err instanceof ValidationError) throw err;
     // Memory store fallback
   }
 
@@ -478,7 +592,7 @@ export async function createNewTransaction(data: {
     qris_reference: data.qris_reference || (data.payment_method === "QRIS" ? "QRIS-STATIS-VERIFIED" : null),
     status: "PAID",
     created_at: new Date().toISOString(),
-    items: data.items.map((item, idx) => ({
+    items: items.map((item, idx) => ({
       id: `txi-${Date.now()}-${idx}`,
       transaction_id: `tx-${Date.now()}`,
       product_id: item.product_id,
