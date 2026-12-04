@@ -1,15 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, Plus, X } from "lucide-react";
+import { Search, Plus, X, Star } from "lucide-react";
 import { CartItem } from "@/store/usePosCartStore";
 
 interface ProductCatalogProps {
   products: Array<Omit<CartItem, "qty">>;
   onAddToCart: (product: Omit<CartItem, "qty">) => void;
+  bestSellerIds?: string[];
 }
 
-export function ProductCatalog({ products, onAddToCart }: ProductCatalogProps) {
+export function ProductCatalog({ products, onAddToCart, bestSellerIds = [] }: ProductCatalogProps) {
+  const bestSellerSet = new Set(bestSellerIds);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
@@ -35,7 +37,7 @@ export function ProductCatalog({ products, onAddToCart }: ProductCatalogProps) {
           <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-ink-muted" />
           <input
             type="text"
-            placeholder="Cari nama layanan, cetak foto, jilid, atau ketik SKU..."
+            placeholder="Cari nama layanan, cetak foto, atau jilid..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-9 py-2 text-xs rounded-lg border border-subtle bg-neutral-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 transition-all placeholder:text-neutral-400"
@@ -82,10 +84,11 @@ export function ProductCatalog({ products, onAddToCart }: ProductCatalogProps) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-2 sm:gap-3">
             {filteredProducts.map((product) => {
               const isService = product.item_type === "SERVICE";
               const isOutOfStock = !isService && (product.stock_qty ?? 0) <= 0;
+              const isBestSeller = bestSellerSet.has(product.id);
 
               return (
                 <div
@@ -98,13 +101,10 @@ export function ProductCatalog({ products, onAddToCart }: ProductCatalogProps) {
                   }`}
                 >
                   <div>
-                    {/* Header SKU & Badge */}
+                    {/* Header Badge & Stempel Best Seller */}
                     <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="text-[9px] sm:text-[10px] font-mono text-ink-muted truncate">
-                        {product.sku}
-                      </span>
                       <span
-                        className={`text-[8px] sm:text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0 ${
+                        className={`text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
                           isService
                             ? "bg-service-bg text-service border border-sky-200"
                             : "bg-goods-bg text-goods border border-indigo-200"
@@ -112,6 +112,12 @@ export function ProductCatalog({ products, onAddToCart }: ProductCatalogProps) {
                       >
                         {isService ? "JASA" : "BARANG"}
                       </span>
+                      {isBestSeller && (
+                        <Star
+                          className="w-4 h-4 shrink-0 -rotate-12 fill-amber-400 text-amber-500"
+                          aria-label="Produk terlaris"
+                        />
+                      )}
                     </div>
 
                     {/* Name */}

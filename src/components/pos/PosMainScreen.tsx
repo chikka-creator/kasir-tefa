@@ -10,13 +10,14 @@ import { usePosCartStore, CartItem } from "@/store/usePosCartStore";
 import { usePosTerminalStore } from "@/store/usePosTerminalStore";
 import { useShiftStore } from "@/store/useShiftStore";
 import { TransactionRecord } from "@/lib/shifts-data";
-import { ShoppingCart, Package, ArrowRight } from "lucide-react";
+import { ShoppingCart, Boxes, ArrowRight } from "lucide-react";
 
 interface PosMainScreenProps {
   initialProducts: Array<Omit<CartItem, "qty">>;
+  bestSellerIds?: string[];
 }
 
-export function PosMainScreen({ initialProducts }: PosMainScreenProps) {
+export function PosMainScreen({ initialProducts, bestSellerIds = [] }: PosMainScreenProps) {
   const { terminalId } = usePosTerminalStore();
   const { addItem, getTotalItemsCount, getTotalAmount } = usePosCartStore();
   const { shift } = useShiftStore();
@@ -60,7 +61,7 @@ export function PosMainScreen({ initialProducts }: PosMainScreenProps) {
               : "text-ink-muted hover:text-ink"
           }`}
         >
-          <Package className="w-3.5 h-3.5" />
+          <Boxes className="w-3.5 h-3.5" />
           <span>Katalog Produk</span>
         </button>
 
@@ -75,7 +76,7 @@ export function PosMainScreen({ initialProducts }: PosMainScreenProps) {
           <ShoppingCart className="w-3.5 h-3.5" />
           <span>Keranjang Belanja</span>
           {totalItemsCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
               {totalItemsCount}
             </span>
           )}
@@ -93,6 +94,7 @@ export function PosMainScreen({ initialProducts }: PosMainScreenProps) {
           <ProductCatalog
             products={initialProducts}
             onAddToCart={handleAddToCart}
+            bestSellerIds={bestSellerIds}
           />
         </div>
 

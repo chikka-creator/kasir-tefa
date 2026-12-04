@@ -136,10 +136,10 @@ export function TransactionHistoryModal({
                         <span className={`font-mono font-bold text-xs ${isVoided ? "line-through text-rose-800" : "text-ink"}`}>
                           {t.invoice_number}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-neutral-100 border border-subtle text-ink-muted">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-neutral-100 border border-subtle text-ink-muted">
                           {t.device_terminal}
                         </span>
-                        <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded flex items-center gap-1 ${
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 ${
                           t.payment_method === "CASH"
                             ? "bg-emerald-100 text-emerald-800"
                             : "bg-blue-100 text-blue-800"

@@ -64,13 +64,13 @@ export function AppNavbar({ user, showTerminalSwitcher = false }: AppNavbarProps
       {/* Kiri: Logo & Info Sekolah + Terminal Switcher */}
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white font-bold text-sm shadow-sm shrink-0">
-            <Printer className="w-4 h-4 text-emerald-400" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-white font-bold text-sm shadow-sm shrink-0">
+            <Printer className="w-4 h-4 text-white" />
           </div>
           <div>
             <div className="text-xs font-bold tracking-tight text-ink flex items-center gap-1.5">
               <span className="truncate max-w-[85px] sm:max-w-none">TEFA KASIR</span>
-              <span className="hidden sm:inline-block text-[10px] font-normal px-1.5 py-0.2 rounded bg-neutral-100 text-ink-muted border border-subtle">
+              <span className="hidden sm:inline-block text-[10px] font-normal px-1.5 py-0.5 rounded bg-neutral-100 text-ink-muted border border-subtle">
                 v1.0
               </span>
             </div>
@@ -92,9 +92,6 @@ export function AppNavbar({ user, showTerminalSwitcher = false }: AppNavbarProps
         <div className="text-right hidden md:block">
           <div className="text-xs font-semibold text-ink leading-tight">
             {user.fullName}
-          </div>
-          <div className="text-[11px] text-ink-muted">
-            @{user.username}
           </div>
         </div>
 

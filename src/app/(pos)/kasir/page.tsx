@@ -1,11 +1,14 @@
 import React from "react";
 import { PosMainScreen } from "@/components/pos/PosMainScreen";
-import { getInventoryProducts } from "@/lib/inventory-data";
+import { getInventoryProducts, getBestSellerProductIds } from "@/lib/inventory-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function KasirPage() {
-  const products = await getInventoryProducts();
+  const [products, bestSellerIds] = await Promise.all([
+    getInventoryProducts(),
+    getBestSellerProductIds(),
+  ]);
 
   const formattedProducts = products.map((p) => ({
     id: p.id,
@@ -19,5 +22,5 @@ export default async function KasirPage() {
     category_name: p.category_name || "Lainnya",
   }));
 
-  return <PosMainScreen initialProducts={formattedProducts} />;
+  return <PosMainScreen initialProducts={formattedProducts} bestSellerIds={bestSellerIds} />;
 }

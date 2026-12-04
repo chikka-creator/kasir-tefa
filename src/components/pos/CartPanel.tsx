@@ -5,11 +5,11 @@ import {
   Trash2,
   Plus,
   Minus,
-  Banknote,
+  Wallet,
   QrCode,
   CheckCircle2,
   AlertCircle,
-  Receipt,
+  ShoppingCart,
   RotateCcw,
   ArrowLeft,
   RefreshCw,
@@ -182,9 +182,9 @@ export function CartPanel({ onTransactionSuccess, onBackToCatalog }: CartPanelPr
           )}
           <div>
             <div className="flex items-center gap-1.5">
-              <Receipt className="w-4 h-4 text-primary" />
+              <ShoppingCart className="w-4 h-4 text-primary" />
               <span className="text-xs font-bold text-ink">Keranjang</span>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-slate-900 text-white">
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">
                 {terminalId}
               </span>
             </div>
@@ -209,7 +209,7 @@ export function CartPanel({ onTransactionSuccess, onBackToCatalog }: CartPanelPr
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center text-ink-muted">
             <div className="h-10 w-10 rounded-full bg-neutral-100 flex items-center justify-center mb-2">
-              <Receipt className="w-5 h-5 text-neutral-400" />
+              <ShoppingCart className="w-5 h-5 text-neutral-400" />
             </div>
             <p className="text-xs font-semibold text-ink">Keranjang Belanja Kosong</p>
             <p className="text-[11px] text-ink-muted mt-0.5 max-w-[200px]">
@@ -230,7 +230,7 @@ export function CartPanel({ onTransactionSuccess, onBackToCatalog }: CartPanelPr
                   <div className="flex-1">
                     <div className="flex items-center gap-1 mb-0.5">
                       <span
-                        className={`text-[8px] font-bold px-1 py-0.2 rounded ${
+                        className={`text-[8px] font-bold px-1 py-0.5 rounded ${
                           isService
                             ? "bg-service-bg text-service border border-sky-200"
                             : "bg-goods-bg text-goods border border-indigo-200"
@@ -238,7 +238,6 @@ export function CartPanel({ onTransactionSuccess, onBackToCatalog }: CartPanelPr
                       >
                         {isService ? "JASA" : "BARANG"}
                       </span>
-                      <span className="text-[10px] text-ink-muted font-mono">{item.sku}</span>
                     </div>
                     <h5 className="text-xs font-bold text-ink leading-tight line-clamp-1">
                       {item.name}
@@ -341,7 +340,7 @@ export function CartPanel({ onTransactionSuccess, onBackToCatalog }: CartPanelPr
                   : "bg-white text-ink border-subtle hover:bg-neutral-100"
               }`}
             >
-              <Banknote className="w-4 h-4" />
+              <Wallet className="w-4 h-4" />
               <span>CASH / TUNAI</span>
             </button>
 

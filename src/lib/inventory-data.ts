@@ -97,6 +97,42 @@ export async function getProductById(id: string): Promise<InventoryProduct | nul
   return products.find((p) => p.id === id) || null;
 }
 
+/**
+ * ID produk terlaris untuk stempel bintang di katalog POS.
+ *
+ * Aturan:
+ * - Hanya transaksi berstatus PAID (transaksi VOIDED dikecualikan)
+ * - Jendela waktu: sejak tanggal 1 bulan berjalan (reset otomatis tiap bulan)
+ * - Ambang minimum: >= 30 unit terjual
+ * - Maksimal 3 produk
+ */
+export async function getBestSellerProductIds(limit = 3, minQty = 30): Promise<string[]> {
+  try {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const grouped = await prisma.transactionItem.groupBy({
+      by: ["product_id"],
+      where: {
+        transaction: {
+          status: "PAID",
+          created_at: { gte: startOfMonth },
+        },
+      },
+      _sum: { qty: true },
+      orderBy: { _sum: { qty: "desc" } },
+    });
+
+    return grouped
+      .filter((row) => (row._sum.qty ?? 0) >= minQty)
+      .slice(0, limit)
+      .map((row) => row.product_id);
+  } catch {
+    // DB tidak terjangkau -> tanpa bintang, halaman tetap jalan
+    return [];
+  }
+}
+
 export async function createInventoryProduct(data: {
   sku: string;
   name: string;

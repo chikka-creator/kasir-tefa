@@ -393,7 +393,7 @@ export default function BarangRusakPage() {
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-ink">{item.product_name}</span>
                       <span className="font-mono text-[10px] text-ink-muted">({item.product_sku})</span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-red-100 text-red-800 border border-red-200">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-800 border border-red-200">
                         {item.reason_category}
                       </span>
                     </div>

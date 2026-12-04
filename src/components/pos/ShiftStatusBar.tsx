@@ -36,7 +36,7 @@ export function ShiftStatusBar() {
             <div className="text-xs flex-1">
               <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 font-semibold text-ink">
                 <span className="text-emerald-700 font-bold">Shift Aktif</span>
-                <span className="font-mono text-ink bg-neutral-100 px-1.5 py-0.2 rounded border border-subtle">
+                <span className="font-mono text-ink bg-neutral-100 px-1.5 py-0.5 rounded border border-subtle">
                   #{shift.shift_code}
                 </span>
                 <span className="text-neutral-300 hidden sm:inline">|</span>

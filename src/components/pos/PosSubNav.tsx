@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingCart, Package, AlertTriangle, History } from "lucide-react";
+import { Monitor, Boxes, AlertTriangle, History } from "lucide-react";
 
 export function PosSubNav() {
   const pathname = usePathname();
@@ -12,13 +12,13 @@ export function PosSubNav() {
     {
       label: "Layar Kasir POS",
       href: "/kasir",
-      icon: ShoppingCart,
+      icon: Monitor,
       isActive: pathname === "/kasir",
     },
     {
       label: "Katalog & Stok",
       href: "/kasir/katalog",
-      icon: Package,
+      icon: Boxes,
       isActive: pathname.startsWith("/kasir/katalog"),
     },
     {
