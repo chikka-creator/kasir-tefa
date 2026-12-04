@@ -54,14 +54,14 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md mb-3 border border-slate-800">
-            <Printer className="w-7 h-7 text-emerald-400" />
+          <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800 text-white shadow-md mb-3 border border-slate-800">
+            <Printer className="w-7 h-7 text-white" />
           </div>
           <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            Sistem Kasir TeFa Percetakan
+            Kasir TeFa Percetakan
           </h1>
           <p className="text-xs text-ink-muted mt-1">
-            Unit Produksi & Bisnis Percetakan & Fotocopy Siswa SMK
+            Teaching Factory & Unit Bisnis Rekayasa Perangkat Lunak
           </p>
         </div>
 
@@ -70,7 +70,7 @@ export default function LoginPage() {
           <div className="mb-5 border-b border-subtle pb-4">
             <h2 className="text-base font-semibold text-ink">Masuk ke Sistem</h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Silakan login dengan akun Admin Kasir, Guru Pembimbing, atau Audit Sekolah.
+              Masuk ke sistem dan manajemen produksi.
             </p>
           </div>
 
