@@ -262,6 +262,26 @@ async function main() {
       stock_qty: 200,
       unit: "pcs",
     },
+    {
+      sku: "BRG-KRT-A4",
+      name: "Kertas A4",
+      category_id: categories["Kertas & ATK"],
+      item_type: ItemType.GOODS,
+      cost_price: 0,
+      selling_price: 500,
+      stock_qty: 500,
+      unit: "lembar",
+    },
+    {
+      sku: "BRG-KRT-BUF",
+      name: "Kertas Buffalo",
+      category_id: categories["Kertas & ATK"],
+      item_type: ItemType.GOODS,
+      cost_price: 0,
+      selling_price: 1000,
+      stock_qty: 100,
+      unit: "lembar",
+    },
   ];
 
   for (const prod of productsData) {
