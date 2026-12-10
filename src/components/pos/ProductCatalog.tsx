@@ -1,19 +1,28 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, Plus, X, Star } from "lucide-react";
+import { Search, Plus, X, Star, ArrowUpDown } from "lucide-react";
 import { CartItem } from "@/store/usePosCartStore";
 
 interface ProductCatalogProps {
   products: Array<Omit<CartItem, "qty">>;
   onAddToCart: (product: Omit<CartItem, "qty">) => void;
   bestSellerIds?: string[];
+  salesRanking?: Record<string, number>;
 }
 
-export function ProductCatalog({ products, onAddToCart, bestSellerIds = [] }: ProductCatalogProps) {
+type SortBy = "DEFAULT" | "PRICE_ASC" | "PRICE_DESC" | "TOP";
+
+export function ProductCatalog({
+  products,
+  onAddToCart,
+  bestSellerIds = [],
+  salesRanking = {},
+}: ProductCatalogProps) {
   const bestSellerSet = new Set(bestSellerIds);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [sortBy, setSortBy] = useState<SortBy>("DEFAULT");
 
   // Extract unique category names
   const categories = ["ALL", ...Array.from(new Set(products.map((p) => p.category_name || "Lainnya")))];
@@ -27,6 +36,16 @@ export function ProductCatalog({ products, onAddToCart, bestSellerIds = [] }: Pr
       p.sku.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
+
+  // Sort products (setelah filter kategori + pencarian)
+  const sortedProducts = [...filteredProducts];
+  if (sortBy === "PRICE_ASC") {
+    sortedProducts.sort((a, b) => a.selling_price - b.selling_price);
+  } else if (sortBy === "PRICE_DESC") {
+    sortedProducts.sort((a, b) => b.selling_price - a.selling_price);
+  } else if (sortBy === "TOP") {
+    sortedProducts.sort((a, b) => (salesRanking[b.id] ?? 0) - (salesRanking[a.id] ?? 0));
+  }
 
   return (
     <div className="flex-1 flex flex-col bg-white rounded-xl border border-subtle shadow-xs overflow-hidden">
@@ -72,6 +91,28 @@ export function ProductCatalog({ products, onAddToCart, bestSellerIds = [] }: Pr
             );
           })}
         </div>
+
+        {/* Sort Dropdown */}
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor="sort-products"
+            className="flex items-center gap-1 text-[11px] font-semibold text-ink-muted shrink-0"
+          >
+            <ArrowUpDown className="w-3.5 h-3.5" />
+            Urutkan:
+          </label>
+          <select
+            id="sort-products"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortBy)}
+            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-subtle bg-white text-ink focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer"
+          >
+            <option value="DEFAULT">Urutan Asli</option>
+            <option value="PRICE_ASC">Harga Termurah</option>
+            <option value="PRICE_DESC">Harga Termahal</option>
+            <option value="TOP">Paling Laris</option>
+          </select>
+        </div>
       </div>
 
       {/* Product Grid Area */}
@@ -85,7 +126,7 @@ export function ProductCatalog({ products, onAddToCart, bestSellerIds = [] }: Pr
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-2 sm:gap-3">
-            {filteredProducts.map((product) => {
+            {sortedProducts.map((product) => {
               const isService = product.item_type === "SERVICE";
               const isOutOfStock = !isService && (product.stock_qty ?? 0) <= 0;
               const isBestSeller = bestSellerSet.has(product.id);

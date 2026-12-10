@@ -106,7 +106,7 @@ export async function getProductById(id: string): Promise<InventoryProduct | nul
  * - Ambang minimum: >= 30 unit terjual
  * - Maksimal 3 produk
  */
-export async function getBestSellerProductIds(limit = 3, minQty = 30): Promise<string[]> {
+export async function getBestSellerRanking(): Promise<Record<string, number>> {
   try {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -123,13 +123,14 @@ export async function getBestSellerProductIds(limit = 3, minQty = 30): Promise<s
       orderBy: { _sum: { qty: "desc" } },
     });
 
-    return grouped
-      .filter((row) => (row._sum.qty ?? 0) >= minQty)
-      .slice(0, limit)
-      .map((row) => row.product_id);
+    const ranking: Record<string, number> = {};
+    for (const row of grouped) {
+      ranking[row.product_id] = row._sum.qty ?? 0;
+    }
+    return ranking;
   } catch {
-    // DB tidak terjangkau -> tanpa bintang, halaman tetap jalan
-    return [];
+    // DB tidak terjangkau -> ranking kosong, halaman tetap jalan
+    return {};
   }
 }
 

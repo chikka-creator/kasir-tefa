@@ -15,9 +15,10 @@ import { ShoppingCart, Boxes, ArrowRight } from "lucide-react";
 interface PosMainScreenProps {
   initialProducts: Array<Omit<CartItem, "qty">>;
   bestSellerIds?: string[];
+  salesRanking?: Record<string, number>;
 }
 
-export function PosMainScreen({ initialProducts, bestSellerIds = [] }: PosMainScreenProps) {
+export function PosMainScreen({ initialProducts, bestSellerIds = [], salesRanking = {} }: PosMainScreenProps) {
   const { terminalId } = usePosTerminalStore();
   const { addItem, getTotalItemsCount, getTotalAmount } = usePosCartStore();
   const { shift } = useShiftStore();
@@ -91,11 +92,12 @@ export function PosMainScreen({ initialProducts, bestSellerIds = [] }: PosMainSc
             mobileView === "CATALOG" ? "flex" : "hidden lg:flex"
           }`}
         >
-          <ProductCatalog
-            products={initialProducts}
-            onAddToCart={handleAddToCart}
-            bestSellerIds={bestSellerIds}
-          />
+        <ProductCatalog
+          products={initialProducts}
+          onAddToCart={handleAddToCart}
+          bestSellerIds={bestSellerIds}
+          salesRanking={salesRanking}
+        />
         </div>
 
         {/* Kanan (35%): Panel Keranjang & Pembayaran Kasir */}

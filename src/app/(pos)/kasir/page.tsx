@@ -1,14 +1,21 @@
 import React from "react";
 import { PosMainScreen } from "@/components/pos/PosMainScreen";
-import { getInventoryProducts, getBestSellerProductIds } from "@/lib/inventory-data";
+import { getInventoryProducts, getBestSellerRanking } from "@/lib/inventory-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function KasirPage() {
-  const [products, bestSellerIds] = await Promise.all([
+  const [products, salesRanking] = await Promise.all([
     getInventoryProducts(),
-    getBestSellerProductIds(),
+    getBestSellerRanking(),
   ]);
+
+  // Bintang ⭐ tetap: top 3 dengan penjualan >= 30 bulan berjalan
+  const bestSellerIds = Object.entries(salesRanking)
+    .filter(([, qty]) => qty >= 30)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([id]) => id);
 
   const formattedProducts = products.map((p) => ({
     id: p.id,
@@ -22,5 +29,11 @@ export default async function KasirPage() {
     category_name: p.category_name || "Lainnya",
   }));
 
-  return <PosMainScreen initialProducts={formattedProducts} bestSellerIds={bestSellerIds} />;
+  return (
+    <PosMainScreen
+      initialProducts={formattedProducts}
+      bestSellerIds={bestSellerIds}
+      salesRanking={salesRanking}
+    />
+  );
 }

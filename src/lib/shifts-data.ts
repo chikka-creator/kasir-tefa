@@ -199,81 +199,76 @@ export async function openNewShift(data: {
   opening_cash: number;
 }) {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const randomSuffix = Math.floor(Math.random() * 90 + 10);
-  const shiftCode = `SHF-${dateStr}-${randomSuffix}`;
 
-  try {
-    const existingOpen = await prisma.shift.findFirst({ where: { status: "OPEN" } });
-    if (existingOpen) {
-      throw new Error(`Sudah ada shift yang aktif (#${existingOpen.shift_code}). Tutup shift terlebih dahulu.`);
-    }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const randomSuffix = Math.floor(Math.random() * 90 + 10);
+    const shiftCode = `SHF-${dateStr}-${randomSuffix}`;
 
-    const created = await prisma.shift.create({
-      data: {
-        shift_code: shiftCode,
-        student_worker_1: data.student_worker_1,
-        student_worker_2: data.student_worker_2,
-        student_worker_3: data.student_worker_3,
-        student_supervisor: data.student_supervisor,
-        opening_cash: data.opening_cash,
-        status: "OPEN",
-      },
-    });
+    try {
+      const existingOpen = await prisma.shift.findFirst({ where: { status: "OPEN" } });
+      if (existingOpen) {
+        throw new Error(`Sudah ada shift yang aktif (#${existingOpen.shift_code}). Tutup shift terlebih dahulu.`);
+      }
 
-    return {
-      id: created.id,
-      shift_code: created.shift_code,
-      student_worker_1: created.student_worker_1,
-      student_worker_2: created.student_worker_2,
-      student_worker_3: created.student_worker_3,
-      student_supervisor: created.student_supervisor,
-      opened_at: created.opened_at.toISOString(),
-      closed_at: null,
-      status: created.status,
-      opening_cash: Number(created.opening_cash),
-      expected_cash: null,
-      actual_cash_counted: null,
-      cash_variance: null,
-      variance_status: null,
-      expected_qris: null,
-      actual_qris_counted: null,
-      closing_notes: null,
-    } as ShiftRecord;
-  } catch (err: unknown) {
-    if (err instanceof Error && err.message.includes("Sudah ada shift")) {
+      const created = await prisma.shift.create({
+        data: {
+          shift_code: shiftCode,
+          student_worker_1: data.student_worker_1,
+          student_worker_2: data.student_worker_2,
+          student_worker_3: data.student_worker_3,
+          student_supervisor: data.student_supervisor,
+          opening_cash: data.opening_cash,
+          status: "OPEN",
+        },
+      });
+
+      return {
+        id: created.id,
+        shift_code: created.shift_code,
+        student_worker_1: created.student_worker_1,
+        student_worker_2: created.student_worker_2,
+        student_worker_3: created.student_worker_3,
+        student_supervisor: created.student_supervisor,
+        opened_at: created.opened_at.toISOString(),
+        closed_at: null,
+        status: created.status,
+        opening_cash: Number(created.opening_cash),
+        expected_cash: null,
+        actual_cash_counted: null,
+        cash_variance: null,
+        variance_status: null,
+        expected_qris: null,
+        actual_qris_counted: null,
+        closing_notes: null,
+      } as ShiftRecord;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "";
+      const prismaCode =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code: unknown }).code)
+          : "";
+
+      if (msg.includes("Sudah ada shift")) throw err;
+
+      if (prismaCode === "P2002" && attempt < 2) continue;
+
+      if (
+        prismaCode === "P1001" ||
+        prismaCode === "P1002" ||
+        msg.includes("Can't reach database server") ||
+        msg.includes("Connection terminated") ||
+        msg.includes("Connection refused")
+      ) {
+        throw new Error(
+          "Database sedang tidak dapat dihubungi. Shift baru tidak bisa dibuka sampai koneksi pulih — coba lagi beberapa saat."
+        );
+      }
+
       throw err;
     }
-    // Fallback to memory store
   }
 
-  // Check in-memory store
-  const existingOpen = globalStore.__tefa_shifts?.find((s) => s.status === "OPEN");
-  if (existingOpen) {
-    throw new Error(`Sudah ada shift yang aktif (#${existingOpen.shift_code}). Tutup shift terlebih dahulu.`);
-  }
-
-  const newShift: ShiftRecord = {
-    id: `shift-${Date.now()}`,
-    shift_code: shiftCode,
-    student_worker_1: data.student_worker_1,
-    student_worker_2: data.student_worker_2,
-    student_worker_3: data.student_worker_3,
-    student_supervisor: data.student_supervisor,
-    opened_at: new Date().toISOString(),
-    closed_at: null,
-    status: "OPEN",
-    opening_cash: data.opening_cash,
-    expected_cash: null,
-    actual_cash_counted: null,
-    cash_variance: null,
-    variance_status: null,
-    expected_qris: null,
-    actual_qris_counted: null,
-    closing_notes: null,
-  };
-
-  globalStore.__tefa_shifts?.push(newShift);
-  return newShift;
+  throw new Error("Gagal membuat kode shift unik setelah beberapa percobaan. Coba lagi.");
 }
 
 export async function closeActiveShift(
